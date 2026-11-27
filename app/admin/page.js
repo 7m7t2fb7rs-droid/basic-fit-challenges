@@ -891,6 +891,7 @@ function ChallengesManager({ season, challenges, onChange }) {
     name: "",
     description: "",
     metric: "time",
+    lower_is_better: false,
     status: "upcoming",
     end_date: "",
     sort_order: (challenges.length + 1) * 10,
@@ -904,6 +905,8 @@ function ChallengesManager({ season, challenges, onChange }) {
     setBusy(true);
     const payload = {
       ...form,
+      // Le sens ne concerne que les temps : en répétitions, le plus grand gagne.
+      lower_is_better: form.metric === "time" && form.lower_is_better,
       season_id: season.id,
       name: form.name.trim(),
       description: form.description.trim() || null,
@@ -966,6 +969,19 @@ function ChallengesManager({ season, challenges, onChange }) {
             <option value="reps">Répétitions (nombre)</option>
           </select>
         </label>
+        {form.metric === "time" && (
+          <label className="text-sm">
+            <span className="mb-1 block text-neutral-500">Qui gagne ?</span>
+            <select
+              value={form.lower_is_better ? "min" : "max"}
+              onChange={(e) => setForm({ ...form, lower_is_better: e.target.value === "min" })}
+              className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+            >
+              <option value="max">Le plus long gagne (ex. gainage)</option>
+            <option value="min">Le plus rapide gagne (ex. 100 cal en vélo)</option>
+            </select>
+          </label>
+        )}
         <label className="text-sm">
           <span className="mb-1 block text-neutral-500">Statut</span>
           <select
@@ -1017,6 +1033,7 @@ function ChallengeRow({ challenge, onChange }) {
     ...challenge,
     end_date: challenge.end_date || "",
     description: challenge.description || "",
+    lower_is_better: !!challenge.lower_is_better,
   });
   const [busy, setBusy] = useState(false);
 
@@ -1030,6 +1047,7 @@ function ChallengeRow({ challenge, onChange }) {
         name: rest.name.trim(),
         description: rest.description.trim() || null,
         end_date: rest.end_date || null,
+        lower_is_better: rest.metric === "time" && rest.lower_is_better,
       })
       .eq("id", challenge.id);
     setBusy(false);
@@ -1055,6 +1073,8 @@ function ChallengeRow({ challenge, onChange }) {
         <span className="font-semibold">{challenge.name}</span>
         <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
           {METRIC_LABEL[challenge.metric]}
+          {challenge.metric === "time" &&
+            (challenge.lower_is_better ? " · le plus rapide gagne" : " · le plus long gagne")}
         </span>
         <span className="rounded-full bg-bf-light px-2 py-0.5 text-xs text-bf-dark">
           {STATUS_LABEL[challenge.status]}
@@ -1101,6 +1121,17 @@ function ChallengeRow({ challenge, onChange }) {
         <option value="time">Temps (mm:ss)</option>
         <option value="reps">Répétitions (nombre)</option>
       </select>
+      {c.metric === "time" && (
+        <select
+          value={c.lower_is_better ? "min" : "max"}
+          aria-label="Qui gagne ?"
+          onChange={(e) => setC({ ...c, lower_is_better: e.target.value === "min" })}
+          className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+        >
+          <option value="max">Le plus long gagne (ex. gainage)</option>
+          <option value="min">Le plus rapide gagne (ex. 100 cal en vélo)</option>
+        </select>
+      )}
       <select
         value={c.status}
         aria-label="Statut"
@@ -1650,7 +1681,7 @@ function ScoresManager({ season, challenges, entries, participants, onChange }) 
   const chEntries = entries.filter((e) => e.challenge_id === selectedId);
   const byId = indexParticipants(participants);
   const ranked = selected
-    ? rankChallenge(attachParticipants(chEntries, byId), selected.metric)
+    ? rankChallenge(attachParticipants(chEntries, byId), selected.metric, selected.lower_is_better)
     : [];
 
   const validate = (raw, metric) => {

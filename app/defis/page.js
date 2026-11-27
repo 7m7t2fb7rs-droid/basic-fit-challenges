@@ -7,6 +7,7 @@ import {
   rankChallenge,
   formatScore,
   METRIC_LABEL,
+  winRule,
   displayName,
   indexParticipants,
   attachParticipants,
@@ -191,7 +192,7 @@ export default function DefisPage() {
     attachParticipants(data.entries, indexParticipants(data.participants)).forEach((e) => {
       (byCh[e.challenge_id] = byCh[e.challenge_id] || []).push(e);
     });
-    const withResults = (c) => ({ ...c, ranked: rankChallenge(byCh[c.id] || [], c.metric) });
+    const withResults = (c) => ({ ...c, ranked: rankChallenge(byCh[c.id] || [], c.metric, c.lower_is_better) });
 
     // Le plus récent d'abord ; sans date, on retombe sur l'ordre d'affichage.
     const recentFirst = (a, b) => {
@@ -252,7 +253,7 @@ export default function DefisPage() {
                   <div className="ch-head">
                     <h3>{c.name}</h3>
                     <span className="ch-meta">
-                      {METRIC_LABEL[c.metric]}
+                      {METRIC_LABEL[c.metric]} · {winRule(c)}
                       {c.end_date && ` · jusqu’au ${dayMonth(c.end_date)}`}
                     </span>
                   </div>
@@ -298,7 +299,7 @@ export default function DefisPage() {
                   <li key={c.id}>
                     <strong>{c.name}</strong>
                     <span>
-                      {METRIC_LABEL[c.metric]}
+                      {METRIC_LABEL[c.metric]} · {winRule(c)}
                       {c.end_date && ` · ${dayMonth(c.end_date)}`}
                     </span>
                   </li>

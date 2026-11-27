@@ -9,6 +9,8 @@ import {
   formatScore,
   GENDER_LABEL,
   F1_POINTS,
+  METRIC_LABEL,
+  winRule,
   displayName,
   indexParticipants,
   attachParticipants,
@@ -217,7 +219,7 @@ export default function HomePage() {
     if (!selectedId) return [];
     const rows = [];
     for (const ch of counting) {
-      const ranked = rankChallenge(filtered[ch.id] || [], ch.metric);
+      const ranked = rankChallenge(filtered[ch.id] || [], ch.metric, ch.lower_is_better);
       const mine = ranked.find((r) => r.participant_id === selectedId);
       if (mine) {
         rows.push({
@@ -334,11 +336,14 @@ export default function HomePage() {
 
         <aside className="side">
           {activeChallenges.map((ch) => {
-            const ranked = rankChallenge(byCh[ch.id] || [], ch.metric);
+            const ranked = rankChallenge(byCh[ch.id] || [], ch.metric, ch.lower_is_better);
             return (
               <article key={ch.id} className="card live">
                 <span className="live-tag">Défi en cours</span>
                 <h3>{ch.name}</h3>
+                <p>
+                  {METRIC_LABEL[ch.metric]} · {winRule(ch)}
+                </p>
                 {ch.description && <p>{ch.description}</p>}
                 {ranked.length > 0 ? (
                   <ol className="mini">
